@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureHydrated } from "@/lib/store";
-import { currentUser } from "@/lib/auth/session";
+import { requireApiUser } from "@/lib/api/auth";
 import {
   getCollectionForRead,
   listSharesByCollection,
@@ -18,12 +18,13 @@ import { curvePreview } from "@/lib/studio/bonding-curve";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   await ensureHydrated();
   const { id } = await params;
-  const user = await currentUser();
+  const auth = await requireApiUser(req);
+  const user = auth.ok ? auth.user : null;
 
   const collection = getCollectionForRead(id);
   if (!collection) {

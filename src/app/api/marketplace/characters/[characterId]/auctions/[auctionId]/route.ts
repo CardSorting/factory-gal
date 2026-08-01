@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/api/auth";
 import { getListing, cancelAuction } from "@/lib/marketplace";
-import { currentUser } from "@/lib/auth/session";
 import { ensureHydrated, flushStores } from "@/lib/store";
 
 /**
@@ -12,13 +11,13 @@ import { ensureHydrated, flushStores } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ characterId: string; auctionId: string }> },
 ) {
   const { characterId, auctionId } = await params;
   await ensureHydrated();
-  // Optional session: include the saved-bookmark flag when authenticated.
-  const user = await currentUser();
+  const auth = await requireApiUser(req);
+  const user = auth.ok ? auth.user : null;
   const result = getListing(characterId, auctionId, user?.uid ?? null);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 });
   return NextResponse.json(result.value);

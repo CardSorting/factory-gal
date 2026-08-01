@@ -9,8 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "verify:auth": "node --import tsx scripts/verify-auth.mts",
-    "verify:auth:http": "node scripts/verify-auth-http.mjs",
+    "verify:headless-api": "npx tsx scripts/verify-headless-api.mts",
     "verify:wallet": "node --import tsx scripts/verify-wallet.mts",
     "verify:batch-stream": "npx tsx scripts/verify-batch-stream.mts",
     "verify:mystery-generation": "npx tsx scripts/verify-mystery-generation.mts",
@@ -40,15 +39,12 @@
     "generate:collection-portrait:daemon:stop": "bash scripts/stop-collection-portrait-daemon.sh"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.3",
     "next": "15.5.19",
-    "next-auth": "^4.24.14",
     "pg": "^8.13.1",
     "react": "19.0.0",
     "react-dom": "19.0.0"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.10.7",
     "@types/pg": "^8.20.0",
     "@types/react": "^19.0.7",

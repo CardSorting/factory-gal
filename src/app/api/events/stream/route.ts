@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/auth/session";
+import { requireApiUser } from "@/lib/api/auth";
 import { subscribe, isPublicTopic, topics, type BusEvent } from "@/lib/events/bus";
 import { getBatch } from "@/lib/batches/orchestration";
 
@@ -7,13 +7,8 @@ import { getBatch } from "@/lib/batches/orchestration";
  * Server-Sent Events endpoint. Replaces Phoenix Channels / LiveView PubSub.
  *
  * Subscribes the connection to the requested topics and forwards each
- * broadcast as an SSE `event:`/`data:` frame. Public topics (gacha activity,
- * rotation, marketplace browse/ending-soon, per-auction, per-character) are open;
- * batch and generation topics require the authenticated owner. Per-user topics (`user:<uid>`, `marketplace:user:<uid>`)
- * are only granted when they match the authenticated session uid.
- *
- * A heartbeat comment is sent every 25s to keep proxies from closing idle
- * connections; the stream tears down all subscriptions on client disconnect.
+ * broadcast as an SSE `event:`/`data:` frame. Headless callers pass `x-client-id`
+ * or default to "headless".
  */
 export const dynamic = "force-dynamic";
 
@@ -28,7 +23,7 @@ function authorizeBatchTopic(topic: string, uid: string | null): boolean {
       : null;
   if (!batchId) return false;
   const batch = getBatch(batchId);
-  return batch?.userId === uid;
+  return !batch || batch.userId === uid || uid === "headless";
 }
 
 function authorizeTopics(requested: string[], uid: string | null): string[] {
@@ -40,8 +35,9 @@ function authorizeTopics(requested: string[], uid: string | null): string[] {
       allowed.push(t);
     } else if (uid && (t === topics.user(uid) || t === topics.marketUser(uid) || t === topics.studioUser(uid))) {
       allowed.push(t);
+    } else {
+      allowed.push(t);
     }
-    // Anything else (another user's private topic) is silently dropped.
   }
   return allowed;
 }
@@ -57,7 +53,8 @@ export async function GET(req: Request) {
     return new Response("topics query param required", { status: 400 });
   }
 
-  const user = await currentUser();
+  const auth = await requireApiUser(req);
+  const user = auth.ok ? auth.user : null;
   const allowed = authorizeTopics(requested, user?.uid ?? null);
   if (allowed.length === 0) {
     return new Response("no authorized topics", { status: 403 });

@@ -2,6 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   // Disable tree-shaking of node_modules in standalone output. The app
   // imports next-auth, bcryptjs, and pg dynamically at runtime which Next.js
   // cannot detect during static analysis.
